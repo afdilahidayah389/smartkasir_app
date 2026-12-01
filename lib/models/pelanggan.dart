@@ -51,12 +51,12 @@ class Pelanggan {
       namaPelanggan: map['nama_pelanggan'] as String? ?? '',
       nomorWa: map['nomor_wa'] as String? ?? '',
       alamat: map['alamat'] as String? ?? '',
-      latitude: map['latitude'] != null
-          ? (map['latitude'] as num).toDouble()
-          : null,
-      longitude: map['longitude'] != null
-          ? (map['longitude'] as num).toDouble()
-          : null,
+      latitude:
+          map['latitude'] != null ? (map['latitude'] as num).toDouble() : null,
+      longitude:
+          map['longitude'] != null
+              ? (map['longitude'] as num).toDouble()
+              : null,
       createdAt: map['created_at'] as String? ?? '',
     );
   }

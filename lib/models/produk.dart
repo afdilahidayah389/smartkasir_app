@@ -1,12 +1,12 @@
-// Blueprint / Struktur Data (Model) entitas Product kasir ritel SmartKasir
-class Product {
-  // Deklarasi variabel ID Product (Nullable '?' karena ID otomatis di generate oleh SQLite via AUTOINCREMENT)
+// Blueprint / Struktur Data (Model) entitas produk kasir ritel SmartKasir
+class Produk {
+  // Deklarasi variabel ID produk (Nullable '?' karena ID otomatis di generate oleh SQLite via AUTOINCREMENT)
   final int? id;
-  // Deklarasi variabel kode unik Product / SKU / Barcode kasir (Tipe: String)
-  final String kodeProduct;
+  // Deklarasi variabel kode unik produk / SKU / Barcode kasir (Tipe: String)
+  final String kodeProduk;
   // Deklarasi variabel nama barang dagangan (Tipe: String)
   final String nama;
-  // Deklarasi variabel kelompok Product: Makanan / Minuman / Snack (Tipe: String)
+  // Deklarasi variabel kelompok produk: Makanan / Minuman / Snack (Tipe: String)
   final String kategori;
   // Deklarasi variabel harga beli modal / HPP (Tipe: Double)
   final double hargaBeli;
@@ -14,15 +14,15 @@ class Product {
   final double hargaJual;
   // Deklarasi variabel sisa kuantitas fisik barang di toko (Tipe: Integer)
   final int stok;
-  // Deklarasi variabel URL foto atau path lokal gambar Product (Tipe: String)
+  // Deklarasi variabel URL foto atau path lokal gambar produk (Tipe: String)
   final String gambarUrl;
   // Deklarasi variabel persentase promo diskon kasir (Tipe: Integer, default 0)
   final int diskonPersen;
 
   // Konstruktor konstan dengan parameter wajib (required) dan opsional (default)
-  const Product({
+  const Produk({
     this.id,
-    required this.kodeProduct,
+    required this.kodeProduk,
     required this.nama,
     required this.kategori,
     required this.hargaBeli,
@@ -33,12 +33,12 @@ class Product {
   });
 
   // --- METODE SERIALISASI (DART OBJECT -> SQLITE ROW MAP) ---
-  // Mengonversi objek class Product menjadi struktur Map<String, dynamic> untuk disimpan ke tabel SQLite
+  // Mengonversi objek class Produk menjadi struktur Map<String, dynamic> untuk disimpan ke tabel SQLite
   Map<String, dynamic> toMap() {
     return {
       'id': id,
-      'kode_Product': kodeProduct,
-      'nama_Product': nama,
+      'kode_produk': kodeProduk,
+      'nama_produk': nama,
       'kategori': kategori,
       'harga_beli': hargaBeli,
       'harga_jual': hargaJual,
@@ -50,12 +50,12 @@ class Product {
   }
 
   // --- METODE DESERIALISASI (SQLITE ROW MAP -> DART OBJECT) ---
-  // Membaca baris data (Map) hasil kueri SELECT dari tabel SQLite dan mengubahnya kembali menjadi objek Product
-  factory Product.fromMap(Map<String, dynamic> map) {
-    return Product(
+  // Membaca baris data (Map) hasil kueri SELECT dari tabel SQLite dan mengubahnya kembali menjadi objek Produk
+  factory Produk.fromMap(Map<String, dynamic> map) {
+    return Produk(
       id: map['id'] as int?,
-      kodeProduct: map['kode_Product'] as String,
-      nama: map['nama_Product'] as String,
+      kodeProduk: map['kode_produk'] as String,
+      nama: map['nama_produk'] as String,
       kategori: map['kategori'] as String,
       hargaBeli: (map['harga_beli'] as num).toDouble(),
       hargaJual: (map['harga_jual'] as num).toDouble(),
@@ -66,11 +66,11 @@ class Product {
   }
 }
 
-// --- DATA SEEDING AWAL Product BAWAAN SMARTKASIR ---
-// Daftar 6 Product awal ritel untuk mengisi database SQLite saat pertama kali dibuat
-final List<Product> ProductAwalSQLite = [
-  const Product(
-    kodeProduct: 'PRD-001',
+// --- DATA SEEDING AWAL PRODUK BAWAAN SMARTKASIR ---
+// Daftar 6 produk awal ritel untuk mengisi database SQLite saat pertama kali dibuat
+final List<Produk> produkAwalSQLite = [
+  const Produk(
+    kodeProduk: 'PRD-001',
     nama: 'Kopi Susu Gula Aren 250ml',
     kategori: 'Minuman',
     hargaBeli: 10000,
@@ -79,8 +79,8 @@ final List<Product> ProductAwalSQLite = [
     gambarUrl:
         'https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500',
   ),
-  const Product(
-    kodeProduct: 'PRD-002',
+  const Produk(
+    kodeProduk: 'PRD-002',
     nama: 'Roti Bakar Cokelat Keju',
     kategori: 'Makanan',
     hargaBeli: 8000,
@@ -89,8 +89,8 @@ final List<Product> ProductAwalSQLite = [
     gambarUrl:
         'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=500',
   ),
-  const Product(
-    kodeProduct: 'PRD-003',
+  const Produk(
+    kodeProduk: 'PRD-003',
     nama: 'Matcha Latte Ice',
     kategori: 'Minuman',
     hargaBeli: 12000,
@@ -99,8 +99,8 @@ final List<Product> ProductAwalSQLite = [
     gambarUrl:
         'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=500',
   ),
-  const Product(
-    kodeProduct: 'PRD-004',
+  const Produk(
+    kodeProduk: 'PRD-004',
     nama: 'Nasi Goreng Banjar Spesial',
     kategori: 'Makanan',
     hargaBeli: 15000,
@@ -110,8 +110,8 @@ final List<Product> ProductAwalSQLite = [
     gambarUrl:
         'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=500',
   ),
-  const Product(
-    kodeProduct: 'PRD-005',
+  const Produk(
+    kodeProduk: 'PRD-005',
     nama: 'Keripik Singkong Pedas Manis',
     kategori: 'Snack',
     hargaBeli: 6000,
@@ -120,8 +120,8 @@ final List<Product> ProductAwalSQLite = [
     gambarUrl:
         'https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=500',
   ),
-  const Product(
-    kodeProduct: 'PRD-006',
+  const Produk(
+    kodeProduk: 'PRD-006',
     nama: 'Pisang Goreng Pasir Crispy',
     kategori: 'Snack',
     hargaBeli: 7000,

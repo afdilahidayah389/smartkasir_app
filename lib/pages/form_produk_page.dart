@@ -4,20 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 // Mengimpor model data dan database helper
-import '../models/product.dart';
+import '../models/produk.dart';
 import '../helpers/database_helper.dart';
 
-// Halaman formulir kasir dwifungsi: Tambah product Baru ATAU Edit product
-class FormproductPage extends StatefulWidget {
-  // Deklarasi variabel product opsional: Jika bernilai null Tambah Baru, Jika terisi = Edit
-  final Product? product;
-  const FormproductPage({super.key, this.product});
+// Halaman formulir kasir dwifungsi: Tambah Produk Baru ATAU Edit Produk
+class FormProdukPage extends StatefulWidget {
+  // Deklarasi variabel produk opsional: Jika bernilai null Tambah Baru, Jika terisi = Edit
+  final Produk? produk;
+  const FormProdukPage({super.key, this.produk});
 
   @override
-  State<FormproductPage> createState() => _FormproductPageState();
+  State<FormProdukPage> createState() => _FormProdukPageState();
 }
 
-class _FormproductPageState extends State<FormproductPage> {
+class _FormProdukPageState extends State<FormProdukPage> {
   // --- KUNCI GLOBAL VALIDASI FORMULIR ---
   final _formKey = GlobalKey<FormState>();
 
@@ -44,16 +44,16 @@ class _FormproductPageState extends State<FormproductPage> {
   );
 
   // KONTROL PERCABANGAN: Cek apakah halaman berada dalam Mode Edit
-  bool get _isEditMode => widget.product != null;
+  bool get _isEditMode => widget.produk != null;
 
   @override
   void initState() {
     super.initState();
     // KONTROL PERCABANGAN INISIALISASI:
     if (_isEditMode) {
-      // Jika mode Edit, isi seluruh controller dengan data product yang diedit
-      final p = widget.product!;
-      _kodeController.text = p.kodeProduct;
+      // Jika mode Edit, isi seluruh controller dengan data produk yang diedit
+      final p = widget.produk!;
+      _kodeController.text = p.kodeProduk;
       _namaController.text = p.nama;
       _kategoriTerpilih =
           _kategoriList.contains(p.kategori) ? p.kategori : 'Makanan';
@@ -92,13 +92,13 @@ class _FormproductPageState extends State<FormproductPage> {
       final int stok = int.parse(_stokController.text.trim());
       final int diskon = int.tryParse(_diskonController.text.trim()) ?? 0;
 
-      // Konstruksi objek product
-      final productData = Product(
+      // Konstruksi objek Produk
+      final produkData = Produk(
         id:
             _isEditMode
-                ? widget.product!.id
+                ? widget.produk!.id
                 : null, // Pertahankan ID asli jika edit
-        kodeProduct: _kodeController.text.trim(),
+        kodeProduk: _kodeController.text.trim(),
         nama: _namaController.text.trim(),
         kategori: _kategoriTerpilih,
         hargaBeli: beli,
@@ -106,7 +106,7 @@ class _FormproductPageState extends State<FormproductPage> {
         stok: stok,
         gambarUrl:
             _isEditMode
-                ? widget.product!.gambarUrl
+                ? widget.produk!.gambarUrl
                 : 'https://images.unsplash.com/photo-1541167760496-1628856ab772?w=500',
         diskonPersen: diskon,
       );
@@ -114,10 +114,10 @@ class _FormproductPageState extends State<FormproductPage> {
       // KONTROL PERCABANGAN LOGIKA DML:
       if (_isEditMode) {
         // Eksekusi UPDATE ke SQLite
-        await DatabaseHelper.instance.updateProduct(productData);
+        await DatabaseHelper.instance.updateProduk(produkData);
       } else {
         // Eksekusi INSERT ke SQLite
-        await DatabaseHelper.instance.insertProduct(productData);
+        await DatabaseHelper.instance.insertProduk(produkData);
       }
 
       if (!mounted) return;
@@ -126,8 +126,8 @@ class _FormproductPageState extends State<FormproductPage> {
         SnackBar(
           content: Text(
             _isEditMode
-                ? 'Data product "${productData.nama}" berhasil diperbarui!'
-                : 'product "${productData.nama}" berhasil disimpan ke SQLite!',
+                ? 'Data produk "\${produkData.nama}" berhasil diperbarui!'
+                : 'Produk "\${produkData.nama}" berhasil disimpan ke SQLite!',
           ),
           backgroundColor: const Color(0xFF1E3A8A),
           behavior: SnackBarBehavior.floating,
@@ -139,7 +139,7 @@ class _FormproductPageState extends State<FormproductPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Gagal menyimpan: $e'),
+          content: Text('Gagal menyimpan: \$e'),
           backgroundColor: Colors.red,
         ),
       );
@@ -153,7 +153,7 @@ class _FormproductPageState extends State<FormproductPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: Text(_isEditMode ? 'Edit Data product' : 'Tambah product Baru'),
+        title: Text(_isEditMode ? 'Edit Data Produk' : 'Tambah Produk Baru'),
         backgroundColor: const Color(0xFF1E3A8A),
         foregroundColor: Colors.white,
         elevation: 0,
@@ -183,7 +183,7 @@ class _FormproductPageState extends State<FormproductPage> {
                     Expanded(
                       child: Text(
                         _isEditMode
-                            ? 'Anda sedang mengedit product: ${widget.product!.nama}'
+                            ? 'Anda sedang mengedit produk: \${widget.produk!.nama}'
                             : 'Pastikan harga jual kasir lebih besar dari harga beli modal toko.',
                         style: const TextStyle(
                           fontSize: 13,
@@ -196,12 +196,12 @@ class _FormproductPageState extends State<FormproductPage> {
                 ),
               ),
               const SizedBox(height: 20),
-              // 1. INPUT KODE product / SKU
+              // 1. INPUT KODE PRODUK / SKU
               TextFormField(
                 controller: _kodeController,
-                readOnly: _isEditMode, // Kode product terkunci pada mode edit
+                readOnly: _isEditMode, // Kode produk terkunci pada mode edit
                 decoration: InputDecoration(
-                  labelText: 'Kode SKU product',
+                  labelText: 'Kode SKU Produk',
                   prefixIcon: const Icon(Icons.qr_code),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -220,7 +220,7 @@ class _FormproductPageState extends State<FormproductPage> {
               TextFormField(
                 controller: _namaController,
                 decoration: InputDecoration(
-                  labelText: 'Nama product Barang',
+                  labelText: 'Nama Produk Barang',
                   prefixIcon: const Icon(Icons.shopping_bag_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -235,7 +235,7 @@ class _FormproductPageState extends State<FormproductPage> {
                             : null,
               ),
               const SizedBox(height: 16),
-              // 3. DROPDOWN KATEGORI product
+              // 3. DROPDOWN KATEGORI PRODUK
               DropdownButtonFormField<String>(
                 value: _kategoriTerpilih,
                 decoration: InputDecoration(
@@ -390,8 +390,8 @@ class _FormproductPageState extends State<FormproductPage> {
                           ),
                   label: Text(
                     _isEditMode
-                        ? 'PERBARUI DATA product'
-                        : 'SIMPAN product KE DATABASE',
+                        ? 'PERBARUI DATA PRODUK'
+                        : 'SIMPAN PRODUK KE DATABASE',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,

@@ -2,9 +2,8 @@
 import 'package:flutter/material.dart';
 // Mengimpor format mata uang
 import 'package:intl/intl.dart';
-
-// Mengimpor model data, database helper, formulir produk, dan halaman pelanggan
-import '../models/product.dart';
+// Mengimpor model data, database helper, dan formulir produk
+import '../models/produk.dart';
 import '../helpers/database_helper.dart';
 import 'form_produk_page.dart';
 import 'kelola_pelanggan_page.dart';
@@ -23,7 +22,7 @@ class _DashboardPageState extends State<DashboardPage> {
   final List<String> _kategoriList = ['Semua', 'Makanan', 'Minuman', 'Snack'];
 
   // Variabel penampung hasil asinkron basis data SQLite
-  late Future<List<Product>> _produkFuture;
+  late Future<List<Produk>> _produkFuture;
 
   // Controller kotak pencarian
   final _searchController = TextEditingController();
@@ -56,63 +55,72 @@ class _DashboardPageState extends State<DashboardPage> {
   void _muatDataProduk() {
     setState(() {
       if (_keywordPencarian.trim().isNotEmpty) {
-        // KONTROL PERCABANGAN: Jika ada pencarian, gunakan searchProduct (SQL LIKE)
-        _produkFuture = DatabaseHelper.instance.searchProduct(
+        // KONTROL PERCABANGAN: Jika ada pencarian, gunakan searchProduk (SQL LIKE)
+        _produkFuture = DatabaseHelper.instance.searchProduk(
           _keywordPencarian.trim(),
         );
       } else {
         // Jika tidak mencari, filter berdasarkan kategori
-        _produkFuture = DatabaseHelper.instance.getProductByKategori(
+        _produkFuture = DatabaseHelper.instance.getProdukByKategori(
           _kategoriList[_kategoriTerpilih],
         );
       }
     });
   }
 
-  // --- LOGIKA DIALOG KONFIRMASI HAPUS PRODUK (MODAL ALERTDIALOG) ---
-  void _konfirmasiHapusProduk(Product item) {
+  // LOGIKA DIALOG KONFIRMASI HAPUS PRODUK (MODAL ALERTDIALOG)
+  void _konfirmasiHapusProduk(Produk item) {
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.red),
-            SizedBox(width: 8),
-            Text('Hapus Produk?'),
-          ],
-        ),
-        content: Text(
-          'Apakah Anda yakin ingin menghapus "${item.nama}" dari database SQLite? Data yang dihapus tidak dapat dipulihkan kembali.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () async {
-              Navigator.pop(ctx); // Tutup dialog modal
-              // Eksekusi DELETE ke SQLite
-              await DatabaseHelper.instance.deleteProduct(item.id!);
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Produk "${item.nama}" berhasil dihapus dari database!',
-                  ),
-                  backgroundColor: Colors.red.shade700,
-                  behavior: SnackBarBehavior.floating,
+      builder:
+          (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: const Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: Colors.red),
+                SizedBox(width: 8),
+                Text('Hapus Produk?'),
+              ],
+            ),
+            content: Text(
+              'Apakah Anda yakin ingin menghapus "${item.nama}" dari database SQLite? Data yang dihapus tidak dapat dipulihkan kembali.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text(
+                  'Batal',
+                  style: TextStyle(color: Colors.grey),
                 ),
-              );
-              // Muat ulang katalog beranda
-              _muatDataProduk();
-            },
-            child: const Text('Hapus', style: TextStyle(color: Colors.white)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                onPressed: () async {
+                  Navigator.pop(ctx); // Tutup dialog modal
+                  // Eksekusi DELETE ke SQLite
+                  await DatabaseHelper.instance.deleteProduk(item.id!);
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Produk "${item.nama}" berhasil dihapus dari database!',
+                      ),
+                      backgroundColor: Colors.red.shade700,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  // Muat ulang katalog beranda
+                  _muatDataProduk();
+                },
+                child: const Text(
+                  'Hapus',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -154,7 +162,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   // Helper pembuat kartu produk di dalam Grid
-  Widget _buildProductCard(Product item) {
+  Widget _buildProductCard(Produk item) {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -188,15 +196,16 @@ class _DashboardPageState extends State<DashboardPage> {
                   height: 105,
                   width: double.infinity,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    height: 105,
-                    color: Colors.grey.shade200,
-                    child: const Icon(
-                      Icons.fastfood,
-                      size: 36,
-                      color: Colors.grey,
-                    ),
-                  ),
+                  errorBuilder:
+                      (context, error, stackTrace) => Container(
+                        height: 105,
+                        color: Colors.grey.shade200,
+                        child: const Icon(
+                          Icons.fastfood,
+                          size: 36,
+                          color: Colors.grey,
+                        ),
+                      ),
                 ),
                 // Badge diskon promo
                 if (item.diskonPersen > 0)
@@ -280,11 +289,11 @@ class _DashboardPageState extends State<DashboardPage> {
                   padding: const EdgeInsets.all(4),
                   constraints: const BoxConstraints(),
                   onPressed: () async {
-                    // Navigasi ke Form Edit dengan membawa objek product
+                    // Navigasi ke Form Edit dengan membawa objek produk
                     final refresh = await Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => FormproductPage(product: item),
+                        builder: (context) => FormProdukPage(produk: item),
                       ),
                     );
                     if (refresh == true) _muatDataProduk();
@@ -357,9 +366,7 @@ class _DashboardPageState extends State<DashboardPage> {
             onPressed: () async {
               final refresh = await Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const FormproductPage(),
-                ),
+                MaterialPageRoute(builder: (context) => const FormProdukPage()),
               );
               if (refresh == true) _muatDataProduk();
             },
@@ -486,7 +493,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       final refresh = await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const FormproductPage(),
+                          builder: (context) => const FormProdukPage(),
                         ),
                       );
                       if (refresh == true) _muatDataProduk();
@@ -540,16 +547,17 @@ class _DashboardPageState extends State<DashboardPage> {
               decoration: InputDecoration(
                 hintText: 'Cari nama produk...',
                 prefixIcon: const Icon(Icons.search, color: Color(0xFF1E3A8A)),
-                suffixIcon: _keywordPencarian.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear, size: 18),
-                        onPressed: () {
-                          _searchController.clear();
-                          _keywordPencarian = '';
-                          _muatDataProduk();
-                        },
-                      )
-                    : null,
+                suffixIcon:
+                    _keywordPencarian.isNotEmpty
+                        ? IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            _keywordPencarian = '';
+                            _muatDataProduk();
+                          },
+                        )
+                        : null,
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(
@@ -581,15 +589,14 @@ class _DashboardPageState extends State<DashboardPage> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(_kategoriList[index]),
                     selected: isSelected,
+                    label: Text(_kategoriList[index]),
                     selectedColor: const Color(0xFF1E3A8A),
                     backgroundColor: Colors.white,
                     labelStyle: TextStyle(
                       color: isSelected ? Colors.white : Colors.black87,
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
+                      fontWeight:
+                          isSelected ? FontWeight.bold : FontWeight.normal,
                       fontSize: 12,
                     ),
                     onSelected: (selected) {
@@ -611,7 +618,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
           // 4. DAFTAR KATALOG DENGAN FUTUREBUILDER (DATA PERSISTENSI SQLITE)
           Expanded(
-            child: FutureBuilder<List<Product>>(
+            child: FutureBuilder<List<Produk>>(
               future: _produkFuture,
               builder: (context, snapshot) {
                 // KONDISI 1: Sedang memuat data (Loading State)
@@ -661,8 +668,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    mainAxisExtent:
-                        220, // Kunci tinggi kartu tetap (misal: 220 px)
+                    mainAxisExtent: 220, // Kunci tinggi kartu tetap
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                   ),
@@ -680,7 +686,7 @@ class _DashboardPageState extends State<DashboardPage> {
         onPressed: () async {
           final refresh = await Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const FormproductPage()),
+            MaterialPageRoute(builder: (context) => const FormProdukPage()),
           );
           if (refresh == true) _muatDataProduk();
         },

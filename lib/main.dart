@@ -16,7 +16,7 @@ class SmartKasirApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.teal,
+          seedColor: Colors.teal, // HASIL LIVE TWEAK 1
           brightness: Brightness.light,
         ),
         appBarTheme: const AppBarTheme(

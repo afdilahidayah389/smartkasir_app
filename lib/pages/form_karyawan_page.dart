@@ -89,7 +89,7 @@ class _FormKaryawanPageState extends State<FormKaryawanPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Terjadi kesalahan database: $e'),
+          content: Text('Terjadi kesalahan database: \$e'),
           backgroundColor: Colors.red.shade700,
           behavior: SnackBarBehavior.floating,
         ),
@@ -174,7 +174,7 @@ class _FormKaryawanPageState extends State<FormKaryawanPage> {
               ),
               const SizedBox(height: 16),
 
-              // 2. INPUT PIN KEAMANAN 6 DIGIT
+              // 2. INPUT PIN KEAMANAN 4 DIGIT
               TextFormField(
                 controller: _pinController,
                 keyboardType: TextInputType.number,
@@ -185,7 +185,7 @@ class _FormKaryawanPageState extends State<FormKaryawanPage> {
                 ],
                 decoration: InputDecoration(
                   labelText: 'PIN Kasir (6 Digit Angka)',
-                  hintText: 'Contoh: 123456',
+                  hintText: 'Contoh: 1234',
                   prefixIcon: const Icon(Icons.lock_outline),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
