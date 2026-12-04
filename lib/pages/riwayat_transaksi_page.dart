@@ -1,12 +1,9 @@
 // Layar Riwayat Penjualan & Rekapitulasi Omzet Kasir SmartKasir
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../helpers/database_helper.dart';
+import '../helpers/thermal_receipt_helper.dart';
 import '../models/transaksi.dart';
 
 class RiwayatTransaksiPage extends StatefulWidget {
@@ -24,9 +21,10 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
     decimalDigits: 0,
   );
 
-  // Future daftar transaksi dan ringkasan omzet
+  // Future daftar transaksi, ringkasan omzet, dan top produk terlaris (Minggu 15)
   late Future<List<Transaksi>> _transaksiFuture;
   late Future<dynamic> _omzetFuture;
+  late Future<List<dynamic>> _topProdukFuture;
 
   @override
   void initState() {
@@ -34,150 +32,13 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
     _muatDataRiwayat();
   }
 
-  // Memuat data transaksi dan ringkasan omzet hari ini dari SQLite
+  // Memuat data transaksi, ringkasan omzet hari ini, dan produk terlaris dari SQLite
   void _muatDataRiwayat() {
     setState(() {
       _transaksiFuture = DatabaseHelper.instance.getAllTransaksi();
       _omzetFuture = DatabaseHelper.instance.getRingkasanOmzetHariIni();
+      _topProdukFuture = DatabaseHelper.instance.getTopProdukTerlaris(limit: 5);
     });
-  }
-
-  // Live Tweak 3: Ekspor Rekap Laporan Omzet & Daftar Faktur ke PDF / Print Browser
-  Future<void> _eksporLaporanOmzetPdf() async {
-    final daftar = await DatabaseHelper.instance.getAllTransaksi();
-    final ringkasan = await DatabaseHelper.instance.getRingkasanOmzetHariIni();
-    final omzet = ringkasan['total_omzet'] ?? 0.0;
-    final totalTrx = ringkasan['total_transaksi'] ?? 0;
-    final totalItem = ringkasan['total_item_terjual'] ?? 0;
-    final tglCetak = DateFormat('dd MMMM yyyy, HH:mm').format(DateTime.now());
-
-    final rowsHtml = daftar
-        .map(
-          (t) =>
-              '''
-          <tr>
-            <td>${t.nomorFaktur}</td>
-            <td>${_formatTanggal(t.tanggalTransaksi)}</td>
-            <td>${t.namaKasirOrDefault}</td>
-            <td>${t.namaPelanggan ?? 'Pelanggan Umum'}</td>
-            <td>${t.metodePembayaran}</td>
-            <td style="text-align:right;">${_currency.format(t.totalBelanja)}</td>
-          </tr>
-        ''',
-        )
-        .join();
-
-    final html =
-        '''
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>Laporan Penjualan SmartKasir</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 24px; color: #1f2937; }
-    h1 { color: #1E3A8A; margin-bottom: 4px; }
-    .sub { color: #6b7280; font-size: 13px; margin-bottom: 16px; }
-    .summary { display: flex; gap: 16px; margin-bottom: 20px; }
-    .box { border: 1px solid #d1d5db; border-radius: 8px; padding: 12px 16px; flex: 1; }
-    .box-title { font-size: 12px; color: #6b7280; }
-    .box-val { font-size: 18px; font-weight: bold; color: #1E3A8A; margin-top: 4px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th { background: #1E3A8A; color: white; text-align: left; padding: 8px; }
-    td { border-bottom: 1px solid #e5e7eb; padding: 8px; }
-    @media print { .no-print { display: none; } }
-  </style>
-</head>
-<body onload="window.print()">
-  <h1>Laporan Penjualan & Rekap Omzet SmartKasir</h1>
-  <div class="sub">Dicetak pada: $tglCetak</div>
-  <div class="summary">
-    <div class="box"><div class="box-title">Omzet Hari Ini</div><div class="box-val">${_currency.format(omzet)}</div></div>
-    <div class="box"><div class="box-title">Transaksi Hari Ini</div><div class="box-val">$totalTrx Faktur</div></div>
-    <div class="box"><div class="box-title">Item Terjual Hari Ini</div><div class="box-val">$totalItem Pcs</div></div>
-  </div>
-  <table>
-    <thead>
-      <tr>
-        <th>No Faktur</th>
-        <th>Waktu</th>
-        <th>Kasir</th>
-        <th>Pelanggan</th>
-        <th>Metode</th>
-        <th style="text-align:right;">Total</th>
-      </tr>
-    </thead>
-    <tbody>$rowsHtml</tbody>
-  </table>
-  <p class="no-print" style="margin-top:16px;"><button onclick="window.print()">Cetak / Simpan sebagai PDF</button></p>
-</body>
-</html>
-''';
-
-    final uri = Uri.dataFromString(html, mimeType: 'text/html', encoding: utf8);
-    await launchUrl(uri);
-  }
-
-  // Live Tweak 3: Cetak Struk Faktur Terpilih ke PDF / Print
-  Future<void> _cetakDetailFakturPdf(
-    Transaksi trx,
-    List<DetailTransaksi> details,
-  ) async {
-    final rowsHtml = details
-        .map(
-          (d) =>
-              '''
-          <tr>
-            <td>${d.namaProduk}<br><small>${d.jumlahQty} x ${_currency.format(d.hargaSatuan)}</small></td>
-            <td style="text-align:right;">${_currency.format(d.subtotal)}</td>
-          </tr>
-        ''',
-        )
-        .join();
-
-    final html =
-        '''
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>Struk ${trx.nomorFaktur}</title>
-  <style>
-    body { font-family: 'Courier New', monospace; width: 300px; margin: 20px auto; color: #111; }
-    h2, p { text-align: center; margin: 4px 0; }
-    hr { border: 1px dashed #444; }
-    table { width: 100%; font-size: 13px; border-collapse: collapse; }
-    td { padding: 4px 0; vertical-align: top; }
-    .bold { font-weight: bold; }
-  </style>
-</head>
-<body onload="window.print()">
-  <h2>SMARTKASIR POS</h2>
-  <p>Salinan Struk Digital</p>
-  <hr>
-  <table>
-    <tr><td>Faktur</td><td style="text-align:right;">${trx.nomorFaktur}</td></tr>
-    <tr><td>Waktu</td><td style="text-align:right;">${_formatTanggal(trx.tanggalTransaksi)}</td></tr>
-    <tr><td>Kasir</td><td style="text-align:right;">${trx.namaKasirOrDefault}</td></tr>
-    <tr><td>Pelanggan</td><td style="text-align:right;">${trx.namaPelanggan ?? 'Pelanggan Umum'}</td></tr>
-    <tr><td>Metode</td><td style="text-align:right;">${trx.metodePembayaran}</td></tr>
-  </table>
-  <hr>
-  <table>$rowsHtml</table>
-  <hr>
-  <table>
-    <tr class="bold"><td>TOTAL</td><td style="text-align:right;">${_currency.format(trx.totalBelanja)}</td></tr>
-    <tr><td>Bayar</td><td style="text-align:right;">${_currency.format(trx.nominalBayar)}</td></tr>
-    <tr class="bold"><td>Kembali</td><td style="text-align:right;">${_currency.format(trx.nominalKembali)}</td></tr>
-  </table>
-  <hr>
-  <p>Terima kasih!</p>
-</body>
-</html>
-''';
-
-    final uri = Uri.dataFromString(html, mimeType: 'text/html', encoding: utf8);
-    await launchUrl(uri);
   }
 
   // Membuka modal dialog rincian barang belanjaan pada suatu faktur
@@ -218,7 +79,7 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
                 Text(
-                  'Kasir: ${trx.namaKasirOrDefault}',
+                  'Kasir: ${trx.namaKaryawan ?? "Kasir"}',
                   style: const TextStyle(fontSize: 12),
                 ),
                 Text(
@@ -329,43 +190,26 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
             ),
           ),
           actions: [
-            TextButton.icon(
-              icon: const Icon(Icons.copy, size: 16),
-              label: const Text('Struk Thermal'),
-              onPressed: () {
-                final sb = StringBuffer()
-                  ..writeln('SMARTKASIR POS - ${trx.nomorFaktur}')
-                  ..writeln('Waktu: ${_formatTanggal(trx.tanggalTransaksi)}')
-                  ..writeln('Kasir: ${trx.namaKasirOrDefault}')
-                  ..writeln('Pelanggan: ${trx.namaPelanggan ?? "Umum"}')
-                  ..writeln('--------------------------------');
-                for (final d in details) {
-                  sb.writeln(
-                    '${d.namaProduk} (${d.jumlahQty}x) = ${_currency.format(d.subtotal)}',
-                  );
-                }
-                sb
-                  ..writeln('--------------------------------')
-                  ..writeln('TOTAL: ${_currency.format(trx.totalBelanja)}')
-                  ..writeln('Bayar: ${_currency.format(trx.nominalBayar)}')
-                  ..writeln('Kembali: ${_currency.format(trx.nominalKembali)}');
-
-                Clipboard.setData(ClipboardData(text: sb.toString()));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Teks struk thermal disalin ke clipboard!'),
-                  ),
-                );
-              },
-            ),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.print_outlined, size: 16),
-              label: const Text('Cetak / PDF'),
-              onPressed: () => _cetakDetailFakturPdf(trx, details),
-            ),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Tutup'),
+            ),
+            // [BARU MINGGU 15]: Tombol Cetak / Kirim Struk Thermal 58mm dari Riwayat Faktur
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1E3A8A),
+                foregroundColor: Colors.white,
+              ),
+              icon: const Icon(Icons.print_outlined, size: 16),
+              label: const Text('Struk Thermal 58mm'),
+              onPressed: () {
+                Navigator.pop(ctx);
+                ThermalReceiptHelper.showThermalPreviewDialog(
+                  context,
+                  transaksi: trx,
+                  details: details,
+                );
+              },
             ),
           ],
         );
@@ -391,10 +235,18 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
         title: const Text('Riwayat Penjualan & Laporan'),
         centerTitle: true,
         actions: [
+          // [BARU MINGGU 15]: Tombol Ekspor Laporan Rekap Penjualan CSV
           IconButton(
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            tooltip: 'Ekspor Laporan PDF',
-            onPressed: _eksporLaporanOmzetPdf,
+            icon: const Icon(Icons.table_view),
+            tooltip: 'Ekspor Rekap CSV',
+            onPressed: () async {
+              final listTrx = await _transaksiFuture;
+              if (!context.mounted) return;
+              ThermalReceiptHelper.showCsvExportDialog(
+                context,
+                listTransaksi: listTrx,
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -450,8 +302,9 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
-                                  DateFormat('dd MMMM yyyy')
-                                      .format(DateTime.now()),
+                                  DateFormat(
+                                    'dd MMMM yyyy',
+                                  ).format(DateTime.now()),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 10,
@@ -527,7 +380,129 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
               ),
               const SizedBox(height: 20),
 
-              // 2. JUDUL DAFTAR TRANSAKSI
+              // 2. [BARU MINGGU 15]: ANALITIK TOP PRODUK TERLARIS (GROUP BY SQLITE)
+              const Row(
+                children: [
+                  Icon(Icons.trending_up, color: Color(0xFF1E3A8A), size: 20),
+                  SizedBox(width: 6),
+                  Text(
+                    'Analitik Top Produk Terlaris',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E3A8A),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              FutureBuilder<List<dynamic>>(
+                future: _topProdukFuture,
+                builder: (context, snapshot) {
+                  final topList = snapshot.data ?? [];
+                  if (topList.isEmpty) {
+                    return Card(
+                      elevation: 0,
+                      color: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: Colors.grey.shade200),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: Text(
+                          'Belum ada data analitik produk terjual.',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ),
+                    );
+                  }
+
+                  return Card(
+                    elevation: 1,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: List.generate(topList.length, (i) {
+                          final row = topList[i];
+                          final nama =
+                              row['nama_produk']?.toString() ?? 'Produk';
+                          final totalQty =
+                              (row['total_qty'] as num?)?.toInt() ?? 0;
+                          final totalOmzet =
+                              (row['total_omzet'] as num?)?.toDouble() ?? 0.0;
+
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 13,
+                                  backgroundColor:
+                                      i == 0
+                                          ? const Color(0xFFFBBF24)
+                                          : const Color(
+                                            0xFF1E3A8A,
+                                          ).withValues(alpha: 0.1),
+                                  child: Text(
+                                    '#${i + 1}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color:
+                                          i == 0
+                                              ? const Color(0xFF0F172A)
+                                              : const Color(0xFF1E3A8A),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        nama,
+                                        style: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Terjual: $totalQty Pcs',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  _currency.format(totalOmzet),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF1E3A8A),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+
+              // 3. JUDUL DAFTAR TRANSAKSI
               const Text(
                 'Daftar Faktur Transaksi',
                 style: TextStyle(
@@ -538,7 +513,7 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
               ),
               const SizedBox(height: 10),
 
-              // 3. DAFTAR KARTU FAKTUR DARI SQLITE
+              // 4. DAFTAR KARTU FAKTUR DARI SQLITE
               FutureBuilder<List<Transaksi>>(
                 future: _transaksiFuture,
                 builder: (context, snapshot) {
@@ -582,7 +557,7 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: daftar.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final trx = daftar[index];
                       return Card(
@@ -598,8 +573,9 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
                             vertical: 8,
                           ),
                           leading: CircleAvatar(
-                            backgroundColor: const Color(0xFF1E3A8A)
-                                .withValues(alpha: 0.1),
+                            backgroundColor: const Color(
+                              0xFF1E3A8A,
+                            ).withValues(alpha: 0.1),
                             child: const Icon(
                               Icons.point_of_sale,
                               color: Color(0xFF1E3A8A),
@@ -621,9 +597,10 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: trx.metodePembayaran == 'TUNAI'
-                                      ? Colors.green.shade50
-                                      : Colors.blue.shade50,
+                                  color:
+                                      trx.metodePembayaran == 'TUNAI'
+                                          ? Colors.green.shade50
+                                          : Colors.blue.shade50,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -631,9 +608,10 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
-                                    color: trx.metodePembayaran == 'TUNAI'
-                                        ? Colors.green.shade800
-                                        : Colors.blue.shade800,
+                                    color:
+                                        trx.metodePembayaran == 'TUNAI'
+                                            ? Colors.green.shade800
+                                            : Colors.blue.shade800,
                                   ),
                                 ),
                               ),
@@ -651,7 +629,7 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
                                 ),
                               ),
                               Text(
-                                'Kasir: ${trx.namaKasirOrDefault} | Member: ${trx.namaPelanggan ?? "Umum"}',
+                                'Kasir: ${trx.namaKaryawan ?? "Ahmad"} | Member: ${trx.namaPelanggan ?? "Umum"}',
                                 style: const TextStyle(
                                   fontSize: 11,
                                   color: Colors.black54,
@@ -692,8 +670,4 @@ class _RiwayatTransaksiPageState extends State<RiwayatTransaksiPage> {
       ),
     );
   }
-}
-
-extension on Transaksi {
-  String get namaKasirOrDefault => namaKaryawan ?? 'Ahmad Kasir';
 }

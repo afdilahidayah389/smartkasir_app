@@ -2,9 +2,11 @@
 import 'package:flutter/material.dart';
 // Mengimpor format mata uang
 import 'package:intl/intl.dart';
+
 // Mengimpor model data, database helper, dan formulir produk
 import '../models/produk.dart';
 import '../helpers/database_helper.dart';
+import '../helpers/thermal_receipt_helper.dart';
 import 'form_produk_page.dart';
 import 'kelola_pelanggan_page.dart';
 
@@ -174,9 +176,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(
-              alpha: 0.08,
-            ), // Elevasi bayangan lebih tegas
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 8,
             spreadRadius: 1,
             offset: const Offset(0, 3),
@@ -186,26 +186,15 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. FOTO PRODUK (TINGGI 105 SERAGAM)
+          // 1. FOTO PRODUK (TINGGI 105 SERAGAM MENDUKUNG KAMERA BASE64 & URL WEB)
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
             child: Stack(
               children: [
-                Image.network(
+                ThermalReceiptHelper.buildProductImage(
                   item.gambarUrl,
                   height: 105,
                   width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder:
-                      (context, error, stackTrace) => Container(
-                        height: 105,
-                        color: Colors.grey.shade200,
-                        child: const Icon(
-                          Icons.fastfood,
-                          size: 36,
-                          color: Colors.grey,
-                        ),
-                      ),
                 ),
                 // Badge diskon promo
                 if (item.diskonPersen > 0)
@@ -299,6 +288,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     if (refresh == true) _muatDataProduk();
                   },
                 ),
+
                 // Tombol Hapus Produk (Ikon Tempat Sampah)
                 IconButton(
                   icon: const Icon(
@@ -311,6 +301,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   constraints: const BoxConstraints(),
                   onPressed: () => _konfirmasiHapusProduk(item),
                 ),
+
                 // Tombol Tambah ke Keranjang Kasir
                 IconButton(
                   icon: const Icon(
@@ -545,7 +536,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 _muatDataProduk();
               },
               decoration: InputDecoration(
-                hintText: 'Cari nama produk...',
+                hintText: 'Cari nama produk atau kode SKU...',
                 prefixIcon: const Icon(Icons.search, color: Color(0xFF1E3A8A)),
                 suffixIcon:
                     _keywordPencarian.isNotEmpty
@@ -589,8 +580,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    selected: isSelected,
                     label: Text(_kategoriList[index]),
+                    selected: isSelected,
                     selectedColor: const Color(0xFF1E3A8A),
                     backgroundColor: Colors.white,
                     labelStyle: TextStyle(
@@ -605,8 +596,8 @@ class _DashboardPageState extends State<DashboardPage> {
                           _kategoriTerpilih = index;
                           _searchController.clear();
                           _keywordPencarian = '';
-                          _muatDataProduk();
                         });
+                        _muatDataProduk();
                       }
                     },
                   ),
@@ -625,6 +616,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
+
                 // KONDISI 2: Terjadi kesalahan (Error State)
                 if (snapshot.hasError) {
                   return Center(
@@ -637,6 +629,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   );
                 }
+
                 // KONDISI 3: Data Kosong
                 final daftarProduk = snapshot.data ?? [];
                 if (daftarProduk.isEmpty) {
@@ -663,6 +656,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                   );
                 }
+
                 // KONDISI 4: Data Berhasil Dimuat (Success State)
                 return GridView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
